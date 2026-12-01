@@ -21,8 +21,16 @@ public class Rapport {
     @Column(columnDefinition = "TEXT")
     private String contenu;
 
+    @Column(columnDefinition = "TEXT")
+    private String retourAdmin;
+
+    @Column
+    private LocalDateTime dateValidation;
+
     @Column(nullable = false)
     private UUID auteurId;
+    private String auteurNom;
+    private String auteurPrenom;
 
     private String nomFichier;
 

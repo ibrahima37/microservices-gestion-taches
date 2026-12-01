@@ -8,6 +8,7 @@ import magestion.tache.tacheservice.gestionTache.dtos.TacheDto;
 import magestion.tache.tacheservice.gestionTache.services.inter.TacheService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,7 +50,7 @@ public class TacheController {
         return ResponseEntity.ok(tacheService.trouverTacheParId(id));
     }
 
-    @GetMapping("/personne/{personeId}")
+    @GetMapping("/personne/{personneId}")
     public ResponseEntity<List<TacheDto>> listerTachesParPersonne(@PathVariable UUID personneId) {
 
         return ResponseEntity.ok(tacheService.listerTachesParPersonne(personneId));

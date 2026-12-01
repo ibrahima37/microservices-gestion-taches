@@ -2,6 +2,7 @@ package magestion.tache.utilisateurservice.gestionUtilisateur.dtos.response;
 
 import lombok.*;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Getter @Setter @Builder
@@ -13,4 +14,8 @@ public class ProfilDto {
     private String nomProfil;
 
     private String description;
+
+    private Set<DroitResponseDto> droits;
+
+    private Long utilisateursCount;
 }

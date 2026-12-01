@@ -13,4 +13,5 @@ public interface ProfilRepository extends JpaRepository<Profil, UUID> {
     boolean existsByNomProfil(String nomProfil);
 
     boolean existsByNomProfilAndIdNot(String nomProfil, UUID id);
+
 }

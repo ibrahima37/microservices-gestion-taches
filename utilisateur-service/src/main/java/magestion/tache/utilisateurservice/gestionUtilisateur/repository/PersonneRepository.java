@@ -19,4 +19,8 @@ public interface PersonneRepository extends JpaRepository<Personne, UUID> {
 
     @Query("SELECT p FROM Personne p LEFT JOIN FETCH p.profils WHERE p.email = :email")
     Optional<Personne> findByEmailWithProfils(@Param("email") String email);
+
+    long countByProfils_NomProfil(String nomProfil);
+
+    long countByProfils_Id(UUID profilId);
 }

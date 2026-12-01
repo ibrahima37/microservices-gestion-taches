@@ -46,6 +46,11 @@ public class AuthController {
         return ResponseEntity.ok(authService.trouverPersonneParId(id));
     }
 
+    @GetMapping("/personnes/email/{email}")
+    public ResponseEntity<PersonneDto> trouverParEmail(@PathVariable String email) {
+        return ResponseEntity.ok(authService.trouverParEmail(email));
+    }
+
     @PostMapping("/forgot-password")
     public ResponseEntity<String> motDePasseOublie(
             @RequestParam String email) {
@@ -78,7 +83,7 @@ public class AuthController {
         );
     }
 
-    @PutMapping("/change-password/{personneId}")
+    @PutMapping("/change-password")
     public ResponseEntity<String> changerMotDePasse(
             @Valid @RequestBody ChangerMotDePasseDto dto) {
 
@@ -87,5 +92,12 @@ public class AuthController {
         return ResponseEntity.ok(
                 "Mot de passe modifié avec succès."
         );
+    }
+
+    @PutMapping("/{id}/statut")
+    public ResponseEntity<PersonneDto> changerStatut(
+            @PathVariable UUID id,
+            @RequestParam boolean statut) {
+        return ResponseEntity.ok(authService.changerStatut(id, statut));
     }
 }

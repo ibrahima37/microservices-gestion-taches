@@ -9,7 +9,8 @@ spring:
       server:
         git:
           uri: https://github.com/ibrahima37/gestion_collabaration.git
-          clone-on-start: true
+          clone-on-start: false
+          timeout: 10
 
 eureka:
   client:

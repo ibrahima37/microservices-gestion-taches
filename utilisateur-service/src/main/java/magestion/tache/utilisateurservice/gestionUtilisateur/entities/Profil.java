@@ -3,6 +3,8 @@ package magestion.tache.utilisateurservice.gestionUtilisateur.entities;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Getter
@@ -23,4 +25,25 @@ public class Profil {
 
     @Column(length = 255)
     private String description;
+
+    @ManyToMany(fetch = FetchType.EAGER, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "profils_droits",
+            joinColumns = @JoinColumn(name = "profil_id"),
+            inverseJoinColumns = @JoinColumn(name = "droit_id")
+    )
+    @Builder.Default
+    private Set<Droit> droits = new HashSet<>();
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Profil profil)) return false;
+        return id != null && id.equals(profil.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }

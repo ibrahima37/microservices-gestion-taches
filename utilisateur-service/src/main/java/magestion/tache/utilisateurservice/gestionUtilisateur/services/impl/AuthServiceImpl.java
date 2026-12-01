@@ -12,6 +12,7 @@ import magestion.tache.utilisateurservice.gestionUtilisateur.dtos.response.Perso
 import magestion.tache.utilisateurservice.gestionUtilisateur.entities.PasswordResetToken;
 import magestion.tache.utilisateurservice.gestionUtilisateur.entities.Personne;
 import magestion.tache.utilisateurservice.gestionUtilisateur.entities.Profil;
+import magestion.tache.utilisateurservice.gestionUtilisateur.exceptions.*;
 import magestion.tache.utilisateurservice.gestionUtilisateur.mappers.ints.PersonneMapper;
 import magestion.tache.utilisateurservice.gestionUtilisateur.mappers.ints.ProfilMapper;
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.PasswordResetTokenRepository;
@@ -40,6 +41,7 @@ import java.util.stream.Collectors;
 public class AuthServiceImpl implements AuthService {
 
     private final PersonneRepository personneRepository;
+    private final ProfilRepository profilRepo;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     private final PasswordEncoder passwordEncoder;
@@ -54,12 +56,16 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse inscription(CreerPersonneDto dto) {
 
         if (personneRepository.existsByEmail(dto.getEmail())) {
-            throw new IllegalArgumentException(
-                    "Cette adresse email est déjà utilisée."
+            throw new DuplicateResourceException(
+                    "Cette adresse email" + dto.getEmail() + " est déjà utilisée."
             );
         }
 
+        Profil profilUtilisateur = profilRepo.findByNomProfil("UTILISATEUR")
+                .orElseThrow(() -> new ProfilNotFoundException("Profil UTILISATEUR introuvable"));
+
         Set<Profil> profils = new HashSet<>();
+        profils.add(profilUtilisateur);
 
         Personne personne = Personne.builder()
                 .nom(dto.getNom())
@@ -98,16 +104,25 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse connexion(LoginRequest request) {
 
+        Personne personne = personneRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new PersonneNotFoundException("Utilisateur introuvable."));
+
+        if (!personne.getStatut()) {
+            // MAINTENANT : CompteDesactiveException -> 403 Forbidden
+            throw new CompteDesactiveException(
+                    "Votre compte est désactivé. Veuillez contacter un administrateur."
+            );
+        }
+
+        if (personne.getProfils() == null || personne.getProfils().isEmpty()) {
+            throw new AucunProfilException(
+                    "Votre compte n'a aucun profil attribué. Veuillez contacter un administrateur."
+            );
+        }
+
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getMotDePasse())
         );
-
-        Personne personne = personneRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable."));
-
-        if (!personne.getStatut()) {
-            throw new IllegalStateException("Votre compte est désactivé.");
-        }
 
         String token = jwtService.generateToken(personne);
 
@@ -147,7 +162,7 @@ public class AuthServiceImpl implements AuthService {
         Personne personne =
                 personneRepository.findByEmail(email)
                         .orElseThrow(() ->
-                                new ResourceNotFoundException(
+                                new PersonneNotFoundException(
                                         "Utilisateur introuvable"
                                 ));
 
@@ -185,7 +200,7 @@ public class AuthServiceImpl implements AuthService {
         Personne personne = personneRepository
                 .findByEmail(email)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new PersonneNotFoundException(
                                 "Utilisateur introuvable."
                         ));
 
@@ -205,7 +220,7 @@ public class AuthServiceImpl implements AuthService {
 
         passwordResetTokenRepository.save(resetToken);
 
-        String lien = "http://localhost:8080/api/auth/reset-password?token=" + token;
+        String lien = "http://localhost:4200/reset-password?token=" + token;
 
         mailService.envoyerEmail(
 
@@ -302,7 +317,24 @@ public class AuthServiceImpl implements AuthService {
     public PersonneDto trouverPersonneParId(UUID id) {
 
         Personne personne = personneRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Personne introuvable : " + id));
+                .orElseThrow(() -> new PersonneNotFoundException("Personne introuvable : " + id));
         return personneMapper.toDto(personne);
+    }
+
+    @Override
+    public PersonneDto trouverParEmail(String email) {
+        Personne personne = personneRepository.findByEmail(email)
+                .orElseThrow(() -> new PersonneNotFoundException("Utilisateur introuvable"));
+        return personneMapper.toDto(personne);
+    }
+
+    @Override
+    @Transactional
+    public PersonneDto changerStatut(UUID id, boolean statut) {
+        Personne personne = personneRepository.findById(id)
+                .orElseThrow(() -> new PersonneNotFoundException("Personne introuvable : " + id));
+
+        personne.setStatut(statut);
+        return personneMapper.toDto(personneRepository.save(personne));
     }
 }

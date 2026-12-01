@@ -7,7 +7,8 @@ public class EmailValidator implements ConstraintValidator<ValidEmail, String> {
 
     @Override
     public boolean isValid(String email, ConstraintValidatorContext context) {
-        return email != null && ValidationUtils.isValidEmail(email);
+        if (email == null || email.isBlank()) return true;
+        return ValidationUtils.isValidEmail(email);
     }
 }
 

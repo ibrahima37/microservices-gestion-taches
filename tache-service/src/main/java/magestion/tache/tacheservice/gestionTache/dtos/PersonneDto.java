@@ -8,7 +8,6 @@ public record PersonneDto(
         String nom,
         String prenoms,
         String email,
-        String motDePasse,
         String telephone,
         String adresse,
         Date dateInscription,

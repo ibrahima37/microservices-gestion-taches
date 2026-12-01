@@ -33,12 +33,24 @@ spring:
           uri: lb://tache-service
           predicates:
             - Path=/api/taches/**
+        - id: tache-rapport
+          uri: lb://tache-service
+          predicates:
+            - Path=/api/rapports/**
 
         # Utilisateur Service
         - id: utilisateur-auth
           uri: lb://utilisateur-service
           predicates:
             - Path=/api/auth/**
+        - id: utilisateur-profil
+          uri: lb://utilisateur-service
+          predicates:
+            - Path=/api/profils/**
+        - id: utilisateur-droit
+          uri: lb://utilisateur-service
+          predicates:
+            - Path=/api/droits/**
       globalcors:
         corsConfigurations:
           '[/**]':

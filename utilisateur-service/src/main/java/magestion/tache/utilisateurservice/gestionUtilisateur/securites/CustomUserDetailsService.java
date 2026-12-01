@@ -2,7 +2,9 @@ package magestion.tache.utilisateurservice.gestionUtilisateur.securites;
 
 import lombok.RequiredArgsConstructor;
 import magestion.tache.utilisateurservice.gestionUtilisateur.entities.Personne;
+import magestion.tache.utilisateurservice.gestionUtilisateur.exceptions.PersonneNotFoundException;
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.PersonneRepository;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
@@ -30,14 +32,20 @@ public class CustomUserDetailsService
         Personne personne;
         try {
             UUID id = UUID.fromString(username);
-            personne = repository.findById(id)
-                    .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable"));
+            personne = repository.findByIdWithProfils(id)
+                    .orElseThrow(() -> new UsernameNotFoundException("Utilisateur introuvable: " +username));
         } catch (IllegalArgumentException e){
             personne = repository.findByEmailWithProfils(username)
                     .orElseThrow(
-                            () -> new UsernameNotFoundException(
-                                    "Utilisateur introuvable")
+                            () -> new UsernameNotFoundException("Utilisateur introuvable")
                     );
+        }
+        if (!personne.getStatut()) {
+            throw new DisabledException("Compte désactivé");
+        }
+
+        if (personne.getProfils() == null || personne.getProfils().isEmpty()) {
+            throw new DisabledException("Aucun profil attribué");
         }
 
         List<GrantedAuthority> authorities =

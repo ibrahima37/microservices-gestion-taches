@@ -4,6 +4,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import magestion.tache.utilisateurservice.gestionUtilisateur.utils.ValidEmail;
+import magestion.tache.utilisateurservice.gestionUtilisateur.utils.ValidPassword;
+import magestion.tache.utilisateurservice.gestionUtilisateur.utils.ValidPhone;
 
 import java.util.Set;
 import java.util.UUID;
@@ -21,15 +24,16 @@ public class CreerPersonneDto {
     private String prenoms;
 
     @NotBlank(message = "L'adresse email est obligatoire")
-    @Email(message = "L'adresse email est invalide")
+    @ValidEmail
     @Size(max = 180)
     private String email;
 
     @NotBlank(message = "Le mot de passe est obligatoire")
-    @Size(min = 8, message = "Le mot de passe doit contenir au moins 8 caractères")
+    @ValidPassword
     private String motDePasse;
 
     @Size(max = 30)
+    @ValidPhone
     private String telephone;
 
     @Size(max = 255)

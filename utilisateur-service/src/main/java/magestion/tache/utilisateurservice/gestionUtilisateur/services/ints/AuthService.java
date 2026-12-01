@@ -27,4 +27,8 @@ public interface AuthService {
     void deconnexion();
 
     PersonneDto trouverPersonneParId(UUID id);
+
+    PersonneDto changerStatut(UUID id, boolean statut);
+
+    PersonneDto trouverParEmail(String email);
 }
