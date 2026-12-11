@@ -37,6 +37,10 @@ spring:
           uri: lb://tache-service
           predicates:
             - Path=/api/rapports/**
+        - id: tache-notification
+          uri: lb://tache-service
+          predicates:
+            - Path=/api/notifications/**
 
         # Utilisateur Service
         - id: utilisateur-auth

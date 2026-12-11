@@ -62,7 +62,9 @@ public class DataInitializer implements CommandLineRunner {
                 "REACTIVER_PERSONNE",
 
                 "GERER_SETTINGS",
-                "GERER_DROITS"
+                "GERER_DROITS",
+                "VOIR_TOUTES_RAPPORTS",
+                "GERER_RAPPORTS"
         );
 
         Map<String, Droit> droitsMap = new HashMap<>();
@@ -139,7 +141,7 @@ public class DataInitializer implements CommandLineRunner {
                     .prenoms("Admin")
                     .email(emailSuperAdmin)
                     .adresse("Dakar")
-                    .telephone("+221773855062") // ✅ Format international pour ton ValidPhone
+                    .telephone("+221773855062")
                     .motDePasse(passwordEncoder.encode(passwordSuperAdmin))
                     .statut(true)
                     .profils(new HashSet<>(Set.of(superAdminProfil)))

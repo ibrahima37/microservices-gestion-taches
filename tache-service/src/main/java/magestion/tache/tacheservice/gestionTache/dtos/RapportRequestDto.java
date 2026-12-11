@@ -20,4 +20,7 @@ public class RapportRequestDto {
 
     @NotNull(message = "La tâche est obligatoire")
     private UUID tacheId;
+
+    private String signature;     // <-- AJOUTER
+    private String nomSignataire;
 }

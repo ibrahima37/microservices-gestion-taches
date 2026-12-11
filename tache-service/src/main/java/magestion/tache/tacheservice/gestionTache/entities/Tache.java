@@ -71,7 +71,7 @@ public class Tache {
         }
 
         if (typeTache == null) {
-            typeTache = TypeTache.ATTRIBUEE;
+            typeTache = TypeTache.ACTIVITE_DECLAREE;
         }
     }
 

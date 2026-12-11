@@ -65,6 +65,9 @@ public class RapportServiceImpl implements RapportService {
                 .auteurPrenom(personneDto.prenoms())
                 .dateRapport(LocalDateTime.now())
                 .tache(tache)
+                .signature(dto.getSignature())
+                .nomSignataire(dto.getNomSignataire())
+                .dateSignature(LocalDateTime.now())
                 .build();
 
         Rapport saved = rapportRepository.save(rapport);

@@ -9,10 +9,12 @@ import magestion.tache.tacheservice.gestionTache.dtos.TacheDto;
 import magestion.tache.tacheservice.gestionTache.entities.Categorie;
 import magestion.tache.tacheservice.gestionTache.entities.Tache;
 import magestion.tache.tacheservice.gestionTache.enums.Statut;
+import magestion.tache.tacheservice.gestionTache.enums.TypeTache;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.TacheMapper;
 import magestion.tache.tacheservice.gestionTache.models.UtilisateurClient;
 import magestion.tache.tacheservice.gestionTache.repository.CategorieRepository;
 import magestion.tache.tacheservice.gestionTache.repository.TacheRepository;
+import magestion.tache.tacheservice.gestionTache.services.inter.NotificationService;
 import magestion.tache.tacheservice.gestionTache.services.inter.TacheService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.AccessDeniedException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +34,7 @@ public class TacheServiceImpl implements TacheService {
     private final CategorieRepository categorieRepository;
     private final TacheMapper tacheMapper;
     private final UtilisateurClient utilisateurClient;
+    private final NotificationService notificationService;
 
     @Override
     public TacheDto creerTache(CreerTacheDto dto) {
@@ -48,11 +52,9 @@ public class TacheServiceImpl implements TacheService {
         // L'identité du créateur vient de l'authentification
         tache.setCreeParID(utilisateurId);
 
-        if(dto.getStatut() != null){
-            tache.setStatut(dto.getStatut());
-        } else {
-            tache.setStatut(Statut.EN_ATTENTE);
-        }
+        tache.setTypeTache(TypeTache.ACTIVITE_DECLAREE);
+        tache.setStatut(Statut.EN_ATTENTE);
+        tache.setAssignedId(null);
 
         if (dto.getCategorieId() != null) {
             tache.setCategorie(trouverCategorie(dto.getCategorieId()));
@@ -72,6 +74,11 @@ public class TacheServiceImpl implements TacheService {
         }
         Tache tache = trouverTache(id);
 
+        // ✅ On ne ré-attribue pas une tâche terminée
+        if (tache.getStatut() == Statut.TERMINEE) {
+            throw new IllegalStateException("La tâche est déjà TERMINEE, elle ne peut plus être ré-attribuée.");
+        }
+
         PersonneDto personneDto = utilisateurClient.trouverPersonneParId(personneId);
 
         if (personneDto == null || !Boolean.TRUE.equals(personneDto.statut())) {
@@ -81,8 +88,12 @@ public class TacheServiceImpl implements TacheService {
         }
 
         tache.setAssignedId(personneId);
+        tache.setTypeTache(TypeTache.ATTRIBUEE);
 
-        return tacheMapper.toDto(tacheRepository.save(tache));
+        Tache tacheSauvee= tacheRepository.save(tache);
+        notificationService.creerNotificationAttribution(personneId, tacheSauvee);
+
+        return tacheMapper.toDto(tacheSauvee);
 
     }
 
@@ -180,6 +191,7 @@ public class TacheServiceImpl implements TacheService {
 
     // UPDATE : modifier le statut
     @Override
+    @Transactional
     public TacheDto modifierStatut(UUID id, Statut nouveauStatut) {
 
         if (nouveauStatut == null) {
@@ -189,6 +201,17 @@ public class TacheServiceImpl implements TacheService {
         }
 
         Tache tache = trouverTache(id);
+
+        // Sécurité : on ne peut pas modifier une tâche déjà TERMINEE ou REJETEE
+        if (tache.getStatut() == Statut.TERMINEE ) {
+            throw new IllegalStateException("La tâche est déjà " + tache.getStatut() + ", elle ne peut plus changer.");
+        }
+
+        // Sécurité : on ne peut pas commencer une tâche non attribuée
+        if (nouveauStatut == Statut.EN_COURS && tache.getAssignedId() == null) {
+            throw new IllegalStateException("Il faut d'abord attribuer la tâche avant de la commencer.");
+        }
+
         UUID utilisateurId = obtenirUtilisateurConnecteId();
 
         if (!utilisateurId.equals(tache.getAssignedId())) {

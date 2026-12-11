@@ -32,12 +32,12 @@ public class CreerTacheDto {
     @NotNull(message = "La priorité est obligatoire")
     private Priorite priorite;
 
-    private Statut statut;
+    //private Statut statut;
 
-    private UUID assignedId;
+    //private UUID assignedId;
 
     private UUID categorieId;
 
-    private TypeTache typeTache;
+    //private TypeTache typeTache;
 }
 

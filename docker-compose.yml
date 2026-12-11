@@ -1,0 +1,122 @@
+services:
+  db-utilisateur:
+    image: postgres:17
+    container_name: db-utilisateur
+    environment:
+      POSTGRES_DB: gestion-utilisateur
+      POSTGRES_USER: dashroot
+      POSTGRES_PASSWORD: dashroot
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg-utilisateur:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashroot -d gestion-utilisateur"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-tache:
+    image: postgres:17
+    container_name: db-tache
+    environment:
+      POSTGRES_DB: gestion-tache
+      POSTGRES_USER: dashroot
+      POSTGRES_PASSWORD: dashroot
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg-tache:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashroot -d gestion-tache"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  config-service:
+    build:
+      context: .
+      dockerfile: ./config-service/Dockerfile
+    container_name: config-service
+    ports:
+      - "8888:8888"
+    environment:
+      - EUREKA_CLIENT_ENABLED=false
+    # ✅ PAS de healthcheck ici, sinon il reste unhealthy
+
+  discovery-service:
+    build:
+      context: .
+      dockerfile: ./discovery-service/Dockerfile
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    depends_on:
+      - config-service
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=false
+      - EUREKA_CLIENT_FETCH_REGISTRY=false
+      - EUREKA_SERVER_ENABLE_SELF_PRESERVATION=false
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: ./gateway-service/Dockerfile
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-service
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+
+  utilisateur-service:
+    build:
+      context: .
+      dockerfile: ./utilisateur-service/Dockerfile
+    container_name: utilisateur-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      db-utilisateur:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-utilisateur:5432/gestion-utilisateur
+      - SPRING_DATASOURCE_USERNAME=dashroot
+      - SPRING_DATASOURCE_PASSWORD=dashroot
+
+  tache-service:
+    build:
+      context: .
+      dockerfile: ./tache-service/Dockerfile
+    container_name: tache-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      db-tache:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    environment:
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-service:8888
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://discovery-service:8761/eureka/
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-tache:5432/gestion-tache
+      - SPRING_DATASOURCE_USERNAME=dashroot
+      - SPRING_DATASOURCE_PASSWORD=dashroot
+
+  frontend:
+    build: ../gestion-administration
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+
+volumes:
+  pg-utilisateur:
+  pg-tache:

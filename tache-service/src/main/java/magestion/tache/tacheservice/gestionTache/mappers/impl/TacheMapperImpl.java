@@ -21,9 +21,6 @@ public class TacheMapperImpl implements TacheMapper {
                 .dateDebut(dto.getDateDebut())
                 .dateFin(dto.getDateFin())
                 .priorite(dto.getPriorite())
-                .statut(dto.getStatut())
-                .assignedId(dto.getAssignedId())
-                .typeTache(dto.getTypeTache())
                 .build();
     }
 

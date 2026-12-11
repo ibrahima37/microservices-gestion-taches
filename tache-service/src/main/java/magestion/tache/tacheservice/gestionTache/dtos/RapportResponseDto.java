@@ -25,4 +25,8 @@ public class RapportResponseDto {
 
     private UUID tacheId;
     private String tacheTitre;
+
+    private String signature;
+    private String nomSignataire;
+    private LocalDateTime dateSignature;
 }

@@ -46,6 +46,9 @@ public class RapportMapperImpl implements RapportMapper {
                 .statut(rapport.getStatut())
                 .tacheId(rapport.getTache() != null ? rapport.getTache().getId() : null)
                 .tacheTitre(rapport.getTache() != null ? rapport.getTache().getTitre() : null)
+                .signature(rapport.getSignature())
+                .nomSignataire(rapport.getNomSignataire())
+                .dateSignature(rapport.getDateSignature())
                 .build();
     }
 }

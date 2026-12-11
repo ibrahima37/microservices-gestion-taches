@@ -31,3 +31,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Env & secrets - NE JAMAIS PUSH
+.env
+*.env
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

@@ -47,6 +47,14 @@ public class Rapport {
     @ToString.Exclude
     private Tache tache;
 
+    @Column(columnDefinition = "TEXT")
+    private String signature;
+
+    @Column(length = 150)
+    private String nomSignataire;
+
+    private LocalDateTime dateSignature;
+
     @PrePersist
     protected void avantCreation() {
         if (dateRapport == null) {

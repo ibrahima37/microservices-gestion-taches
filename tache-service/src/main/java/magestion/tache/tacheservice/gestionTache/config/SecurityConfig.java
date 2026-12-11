@@ -38,17 +38,21 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/categories", "/api/categories/**").hasAuthority("GERER_CATEGORIES")
 
                         .requestMatchers(HttpMethod.GET, "/api/taches/personne/**").hasAuthority("VOIR_MES_TACHES")
+
                         // Voir TOUTES les tâches : SUPER_ADMIN et ADMIN seulement
                         .requestMatchers(HttpMethod.GET, "/api/taches", "/api/taches/**").hasAnyAuthority("VOIR_TOUTES_TACHES", "GERER_TACHES")
+
                         // Créer / Modifier / Supprimer une tâche : SUPER_ADMIN et ADMIN seulement
-                        .requestMatchers(HttpMethod.POST, "/api/taches", "/api/taches/**").hasAuthority("GERER_TACHES")
+                        .requestMatchers(HttpMethod.POST, "/api/taches", "/api/taches/**").hasAnyAuthority("GERER_TACHES", "CREER_TACHE")
                         .requestMatchers(HttpMethod.PUT, "/api/taches", "/api/taches/**").hasAuthority("GERER_TACHES")
                         .requestMatchers(HttpMethod.DELETE, "/api/taches", "/api/taches/**").hasAuthority("GERER_TACHES")
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/taches/*/attribution/**").hasAnyAuthority("ATTRIBUER_TACHE", "GERER_TACHES")
                         // Changer le statut de SA tâche assignée : UTILISATEUR a ce droit ✅
-                        .requestMatchers(HttpMethod.PATCH, "/api/taches/**/statut").hasAuthority("MODIFIER_STATUT_TACHES_ASSIGNEES")
+                        .requestMatchers(HttpMethod.PATCH, "/api/taches/*/statut").hasAuthority("MODIFIER_STATUT_TACHES_ASSIGNEES")
 
 
-                        .requestMatchers(HttpMethod.GET, "/api/rapports/personne/**", "/api/rapports/mes-rapports")
+                        .requestMatchers(HttpMethod.GET, "/api/rapports/mes-rapports", "/api/rapports/personne/**")
                         .hasAnyAuthority("VOIR_MES_RAPPORTS", "CREER_RAPPORT", "VOIR_TOUTES_RAPPORTS")
 
                         // Voir les rapports :SUPER_ADMIN et ADMIN
@@ -59,6 +63,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/rapports", "/api/rapports/**").hasAuthority("CREER_RAPPORT")
                         .requestMatchers(HttpMethod.PUT, "/api/rapports", "/api/rapports/**").hasAuthority("CREER_RAPPORT")
                         .requestMatchers(HttpMethod.DELETE, "/api/rapports", "/api/rapports/**").hasAuthority("GERER_RAPPORTS")
+
+                        .requestMatchers(HttpMethod.GET, "/api/notifications/**").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/notifications/**").authenticated()
 
                         .anyRequest().authenticated()
                 )
