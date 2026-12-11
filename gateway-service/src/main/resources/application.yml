@@ -60,6 +60,7 @@ spring:
           '[/**]':
             allowedOrigins:
               - "http://localhost:4200"
+              - "https://frontend-gestion-taches.onrender.com"
             allowedMethods:
               - "*"
             allowedHeaders:
