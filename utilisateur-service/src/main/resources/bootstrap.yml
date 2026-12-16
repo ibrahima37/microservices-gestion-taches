@@ -3,7 +3,7 @@ spring:
     name: utilisateur-service
 
   config:
-    import: optional:configserver:http://localhost:8888
+    import: optional:configserver:${SPRING_CONFIG_IMPORT:http://localhost:8888}
 
   cloud:
     config:
@@ -11,9 +11,9 @@ spring:
       request-read-timeout: 10000
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/gestion-utilisateur
-    username: dashroot
-    password: dashroot
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/gestion-utilisateur}
+    username: ${SPRING_DATASOURCE_USERNAME:dashroot}
+    password: ${SPRING_DATASOURCE_PASSWORD:dashroot}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -25,7 +25,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
 server:
-  port: 8082
+  port: ${PORT:8082}
 
 # Mail sender
 spring.mail.host: smtp.gmail.com
@@ -36,11 +36,18 @@ spring.mail.properties.mail.smtp.auth: true
 spring.mail.properties.mail.smtp.starttls.enable: true
 
 eureka:
+  instance:
+    hostname: ${EUREKA_INSTANCE_HOSTNAME:localhost}
+    prefer-ip-address: false
+    non-secure-port: ${EUREKA_INSTANCE_NON_SECURE_PORT:8082}
+    secure-port-enabled: ${EUREKA_INSTANCE_SECURE_PORT_ENABLED:false}
+    secure-port: ${EUREKA_INSTANCE_SECURE_PORT:443}
+
   client:
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
 
 logging:
   level:
