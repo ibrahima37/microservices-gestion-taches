@@ -26,33 +26,33 @@ spring:
       routes:
         # Tache Service
         - id: tache-categories
-          uri: lb://tache-service
+          uri: https://tache-service.onrender.com
           predicates:
             - Path=/api/categories/**
         - id: tache-tache
-          uri: lb://tache-service
+          uri: https://tache-service.onrender.com
           predicates:
             - Path=/api/taches/**
         - id: tache-rapport
-          uri: lb://tache-service
+          uri: https://tache-service.onrender.com
           predicates:
             - Path=/api/rapports/**
         - id: tache-notification
-          uri: lb://tache-service
+          uri: https://tache-service.onrender.com
           predicates:
             - Path=/api/notifications/**
 
         # Utilisateur Service
         - id: utilisateur-auth
-          uri: lb://utilisateur-service
+          uri: https://utilisateur-service.onrender.com
           predicates:
             - Path=/api/auth/**
         - id: utilisateur-profil
-          uri: lb://utilisateur-service
+          uri: https://utilisateur-service.onrender.com
           predicates:
             - Path=/api/profils/**
         - id: utilisateur-droit
-          uri: lb://utilisateur-service
+          uri: https://utilisateur-service.onrender.com
           predicates:
             - Path=/api/droits/**
       globalcors:
