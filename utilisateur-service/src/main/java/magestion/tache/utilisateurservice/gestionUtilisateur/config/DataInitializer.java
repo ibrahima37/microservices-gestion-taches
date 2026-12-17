@@ -38,6 +38,7 @@ public class DataInitializer implements CommandLineRunner {
 
         List<String> tousLesDroits = List.of(
                 "VOIR_TOUTES_TACHES",
+                "GERER_TACHES",
                 "VOIR_MES_TACHES",
                 "CREER_TACHE",
 
