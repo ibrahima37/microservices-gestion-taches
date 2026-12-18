@@ -37,34 +37,36 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
 
         List<String> tousLesDroits = List.of(
+                "CREER_CATEGORIES",
+                "MODIFIER_CATEGORIES",
+                "SUPPRIMER_CATEGORIES",
+
                 "VOIR_TOUTES_TACHES",
-                "GERER_TACHES",
                 "VOIR_MES_TACHES",
                 "CREER_TACHE",
-
+                "MODIFIER_TACHES",
+                "ATTRIBUER_TACHE",
+                "SUPPRIMER_TACHES",
                 "MODIFIER_TOUTES_TACHES",
                 "MODIFIER_MES_TACHES_CREES",
                 "MODIFIER_STATUT_TACHES_ASSIGNEES",
 
-                "SUPPRIMER_TACHE",
-                "ATTRIBUER_TACHE",
-
                 "CREER_RAPPORT",
+                "MODIFIER_RAPPORT",
+                "SUPPRIMER_RAPPORTS",
                 "VOIR_MES_RAPPORTS",
+                "VOIR_TOUTES_RAPPORTS",
 
                 "VOIR_STATISTIQUES",
-                "GERER_PERSONNES",
-                "GERER_CATEGORIES",
 
+                "GERER_PERSONNES",
                 "ATTRIBUER_PROFIL",
                 "GERER_PROFILS",
-
                 "DESACTIVER_PERSONNE",
                 "REACTIVER_PERSONNE",
 
                 "GERER_SETTINGS",
                 "GERER_DROITS",
-                "VOIR_TOUTES_RAPPORTS",
                 "GERER_RAPPORTS"
         );
 
@@ -104,6 +106,7 @@ public class DataInitializer implements CommandLineRunner {
                                         "VOIR_MES_TACHES",
                                         "MODIFIER_STATUT_TACHES_ASSIGNEES",
                                         "CREER_RAPPORT",
+                                        "MODIFIER_RAPPORT",
                                         "VOIR_MES_RAPPORTS"
                                 )))
                                 .build()
@@ -126,7 +129,9 @@ public class DataInitializer implements CommandLineRunner {
                                         "ATTRIBUER_TACHE",
                                         "VOIR_STATISTIQUES",
                                         "GERER_PERSONNES",
-                                        "GERER_CATEGORIES",
+                                        "CREER_CATEGORIES",
+                                        "MODIFIER_CATEGORIES",
+                                        "SUPPRIMER_CATEGORIES",
                                         "ATTRIBUER_PROFIL",
                                         "DESACTIVER_PERSONNE",
                                         "REACTIVER_PERSONNE"
