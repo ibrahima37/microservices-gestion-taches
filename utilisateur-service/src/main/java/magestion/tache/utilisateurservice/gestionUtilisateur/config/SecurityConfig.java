@@ -53,7 +53,9 @@ public class SecurityConfig {
                                 "CREER_RAPPORT",
                                 "MODIFIER_STATUT_TACHES_ASSIGNEES"
                         )
-                        .requestMatchers("/api/audit/**").hasAnyAuthority( "CONSULTER_AUDIT")
+                        .requestMatchers(HttpMethod.POST, "/api/audit/log").authenticated() // Feign forward le token de l'utilisateur
+                        .requestMatchers(HttpMethod.GET, "/api/audit").hasAuthority("CONSULTER_AUDIT")
+                        //.requestMatchers("/api/audit/**").hasAnyAuthority( "CONSULTER_AUDIT")
                         // Tout le reste nécessite authentification
                         .anyRequest().authenticated()
                 )
