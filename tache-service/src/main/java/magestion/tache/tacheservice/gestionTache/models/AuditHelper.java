@@ -13,7 +13,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @RequiredArgsConstructor
 public class AuditHelper {
 
-    private final AuditClient auditClient;
+    private final UtilisateurClient auditClient;
     private final JwtService jwtService;
 
     public void log(String action, String details) {
