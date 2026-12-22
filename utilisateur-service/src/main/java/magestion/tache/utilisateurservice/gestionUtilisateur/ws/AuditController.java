@@ -33,7 +33,6 @@ public class AuditController {
 
     // Pour le SUPER_ADMIN
     @GetMapping
-    @PreAuthorize("hasAuthority('CONSULTER_AUDIT')")
     public List<AuditLog> lister() {
         return auditService.listerAudits();
     }
