@@ -68,7 +68,6 @@ public class DataInitializer implements CommandLineRunner {
                 "GERER_SETTINGS",
                 "GERER_DROITS",
                 "GERER_RAPPORTS",
-
                 "CONSULTER_AUDIT"
         );
 
