@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "audit_logss")
+@Table(name = "audit_logs")
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor

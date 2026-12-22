@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface AuditLogRepository extends JpaRepository<AuditLog, UUID> {
 
-    List<AuditLog> findByPersonneIdOrderByDateActionDesc(Long personneId);
+    List<AuditLog> findByPersonneIdOrderByDateActionDesc(UUID personneId);
     List<AuditLog> findAllByOrderByDateActionDesc();
     Optional<AuditLog> findFirstByPersonneIdAndActionAndHeureDeconnexionIsNullOrderByHeureConnexionDesc(UUID id, String action);
 }
