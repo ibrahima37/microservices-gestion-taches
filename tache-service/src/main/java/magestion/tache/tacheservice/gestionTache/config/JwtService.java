@@ -10,6 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class JwtService {
@@ -30,6 +31,22 @@ public class JwtService {
 
     public String extractUserId(String token) {
         return extractClaims(token).getSubject();
+    }
+
+    // --- AJOUTE CES 3 MÉTHODES ---
+    public UUID extractPersonneId(String token) {
+        return UUID.fromString(extractUserId(token));
+    }
+
+    public String extractEmail(String token) {
+        return extractClaims(token).get("email", String.class);
+    }
+
+    public String extractNomComplet(String token) {
+        Claims c = extractClaims(token);
+        String nom = c.get("nom", String.class);
+        String prenoms = c.get("prenoms", String.class);
+        return (nom != null ? nom : "") + " " + (prenoms != null ? prenoms : "");
     }
 
     public List<String> extractProfils(String token) {

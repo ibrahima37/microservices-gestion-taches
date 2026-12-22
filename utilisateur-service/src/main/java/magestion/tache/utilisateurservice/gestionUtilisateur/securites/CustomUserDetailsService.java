@@ -56,14 +56,6 @@ public class CustomUserDetailsService
                         )
                         .collect(Collectors.toList());
 
-        return new User(
-                personne.getId().toString(),
-                personne.getMotDePasse(),
-                personne.getStatut(),
-                true,
-                true,
-                true,
-                authorities
-        );
+        return new CustomUserDetails(personne);
     }
 }

@@ -67,7 +67,9 @@ public class DataInitializer implements CommandLineRunner {
 
                 "GERER_SETTINGS",
                 "GERER_DROITS",
-                "GERER_RAPPORTS"
+                "GERER_RAPPORTS",
+
+                "CONSULTER_AUDIT"
         );
 
         Map<String, Droit> droitsMap = new HashMap<>();

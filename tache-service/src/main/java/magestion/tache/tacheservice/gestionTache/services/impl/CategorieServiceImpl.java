@@ -1,10 +1,10 @@
 package magestion.tache.tacheservice.gestionTache.services.impl;
 
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import magestion.tache.tacheservice.gestionTache.dtos.CategorieDto;
 import magestion.tache.tacheservice.gestionTache.entities.Categorie;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.CategorieMapper;
+import magestion.tache.tacheservice.gestionTache.models.AuditHelper;
 import magestion.tache.tacheservice.gestionTache.repository.CategorieRepository;
 import magestion.tache.tacheservice.gestionTache.services.inter.CategorieService;
 import org.springframework.stereotype.Service;
@@ -20,6 +20,7 @@ public class CategorieServiceImpl implements CategorieService {
 
     private final CategorieRepository categorieRepository;
     private final CategorieMapper categorieMapper;
+    private final AuditHelper auditHelper;
 
     @Override
     public Categorie creerCategorie(CategorieDto dto) {
@@ -30,8 +31,12 @@ public class CategorieServiceImpl implements CategorieService {
         }
 
         Categorie categorie = categorieMapper.toEntity(dto);
+        Categorie saved = categorieRepository.save(categorie);
 
-        return categorieRepository.save(categorie) ;
+        // --- AJOUT : log APRÈS le save ---
+        auditHelper.log("CREER_CATEGORIE", "A créé la catégorie : " + saved.getNomCategorie() + " (id=" + saved.getId() + ")");
+
+        return saved;
     }
 
     @Override
@@ -69,9 +74,15 @@ public class CategorieServiceImpl implements CategorieService {
                         "Catégorie introuvable avec l'identifiant : " + id
                 ));
 
+        String ancienNom = categorie.getNomCategorie();
         categorie.setNomCategorie(nouvelleCategorie.getNomCategorie());
 
-        return categorieRepository.save(categorie);
+        Categorie saved = categorieRepository.save(categorie);
+
+        // --- AJOUT ---
+        auditHelper.log("MODIFIER_CATEGORIE", "A modifié la catégorie : " + ancienNom + " -> " + saved.getNomCategorie() + " (id=" + id + ")");
+
+        return saved;
     }
 
     @Override
@@ -82,5 +93,8 @@ public class CategorieServiceImpl implements CategorieService {
                 ));
 
         categorieRepository.delete(categorie);
+
+        // --- AJOUT ---
+        auditHelper.log("SUPPRIMER_CATEGORIE", "A supprimé la catégorie : " + categorie.getNomCategorie() + " (id=" + id + ")");
     }
 }

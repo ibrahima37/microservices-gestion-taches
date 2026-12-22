@@ -14,7 +14,9 @@ import magestion.tache.utilisateurservice.gestionUtilisateur.mappers.ints.Profil
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.DroitRepository;
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.PersonneRepository;
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.ProfilRepository;
+import magestion.tache.utilisateurservice.gestionUtilisateur.services.ints.AuditService;
 import magestion.tache.utilisateurservice.gestionUtilisateur.services.ints.ProfilService;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,8 @@ public class ProfilServiceImpl implements ProfilService {
     private final DroitRepository droitRepository;
     private final ProfilMapper profilMapper;
     private final PersonneRepository personneRepository;
+    private final AuditService auditService;
+    private final CurrentUserService currentUser;
 
     @Override
     public ProfilDto creerProfil(CreerProfilDto dto) {
@@ -52,6 +56,8 @@ public class ProfilServiceImpl implements ProfilService {
         Profil profil = profilMapper.toEntity(dto);
 
         Profil profilEnregistre = profilRepository.save(profil);
+
+        auditService.logAction(currentUser.currentUser(), "CREER_PROFIL", "A créé le profil : " + dto.getNomProfil());
 
         return profilMapper.toDto(profilEnregistre);
     }
@@ -83,6 +89,8 @@ public class ProfilServiceImpl implements ProfilService {
 
         Profil profilModifie = profilRepository.save(profil);
 
+        auditService.logAction(currentUser.currentUser(), "MODIFIER_PROFIL", "A modifié le profil : " + dto.getNomProfil());
+
         return profilMapper.toDto(profilModifie);
     }
 
@@ -103,6 +111,8 @@ public class ProfilServiceImpl implements ProfilService {
                     .collect(Collectors.toSet());
             profil.setDroits(nouveauxDroits);
         }
+
+        auditService.logAction(currentUser.currentUser(), "MODIFIER_DROITS_PROFIL", "A mis à jour les droits du profil " + id + " : " + codes);
 
         return profilMapper.toDto(profilRepository.save(profil));
     }
@@ -141,6 +151,8 @@ public class ProfilServiceImpl implements ProfilService {
             throw new IllegalArgumentException("Impossible de supprimer le profil système " + profil.getNomProfil());
         }
 
+        auditService.logAction(currentUser.currentUser(), "SUPPRIMER_PROFIL", "A supprimé le profil : " + profil.getNomProfil());
+
         profilRepository.delete(profil);
     }
 
@@ -159,6 +171,8 @@ public class ProfilServiceImpl implements ProfilService {
                     "La personne " + personne.getEmail() + " a déjà le profil " + profil.getNomProfil()
             );
         }
+
+        auditService.logAction(currentUser.currentUser(), "ATTRIBUER_PROFIL", "A attribué profil " + id + " à personne " + personneId);
 
         personne.getProfils().add(profil);
         personneRepository.save(personne);
@@ -200,6 +214,8 @@ public class ProfilServiceImpl implements ProfilService {
             }
         }
 
+        auditService.logAction(currentUser.currentUser(), "RETIRER_PROFIL", "A retiré profil " + id + " à personne " + personneId);
+
         personne.getProfils().remove(profil);
         personneRepository.save(personne);
     }
@@ -231,6 +247,8 @@ public class ProfilServiceImpl implements ProfilService {
         if (personneEstDernierSuperAdmin && !nouveauxContiennentSuperAdmin) {
             throw new IllegalArgumentException("Impossible de retirer SUPER_ADMIN au dernier Super Admin.");
         }
+
+        auditService.logAction(currentUser.currentUser(), "REMPLACER_PROFILS", "A remplacé les profils de " + personneId);
 
         personne.setProfils(new HashSet<>(nouveauxProfils));
         personneRepository.save(personne);

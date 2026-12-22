@@ -1,6 +1,6 @@
 package magestion.tache.utilisateurservice.gestionUtilisateur.services.impl;
 
-import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import magestion.tache.utilisateurservice.gestionUtilisateur.config.JwtService;
 import magestion.tache.utilisateurservice.gestionUtilisateur.dtos.creation.CreerPersonneDto;
@@ -19,6 +19,7 @@ import magestion.tache.utilisateurservice.gestionUtilisateur.repository.Password
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.PersonneRepository;
 import magestion.tache.utilisateurservice.gestionUtilisateur.repository.ProfilRepository;
 import magestion.tache.utilisateurservice.gestionUtilisateur.securites.CustomUserDetailsService;
+import magestion.tache.utilisateurservice.gestionUtilisateur.services.ints.AuditService;
 import magestion.tache.utilisateurservice.gestionUtilisateur.services.ints.AuthService;
 import magestion.tache.utilisateurservice.gestionUtilisateur.services.ints.MailService;
 import org.springframework.data.rest.webmvc.ResourceNotFoundException;
@@ -29,13 +30,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Service
+@Service  
 @RequiredArgsConstructor
 @Transactional
 public class AuthServiceImpl implements AuthService {
@@ -51,6 +54,9 @@ public class AuthServiceImpl implements AuthService {
     private final MailService mailService;
     private final ProfilMapper profilMapper;
     private final PersonneMapper personneMapper;
+
+    private final AuditService auditService;
+    private final CurrentUserService currentUserService;
 
     @Override
     public AuthResponse inscription(CreerPersonneDto dto) {
@@ -85,6 +91,9 @@ public class AuthServiceImpl implements AuthService {
         personne = personneRepository.save(personne);
 
         String token = jwtService.generateToken(personne);
+
+        // --- AJOUT ---
+        auditService.logAction(personne, "INSCRIPTION", "Nouvelle inscription : " + personne.getEmail());
 
         return AuthResponse.builder()
                 .token(token)
@@ -126,6 +135,14 @@ public class AuthServiceImpl implements AuthService {
 
         String token = jwtService.generateToken(personne);
 
+        // --- LOG CONNEXION ---
+        HttpServletRequest httpRequest = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        String ip = httpRequest.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isEmpty()) ip = httpRequest.getRemoteAddr();
+        else ip = ip.split(",")[0];
+
+        auditService.logConnexion(personne, ip, httpRequest.getHeader("User-Agent"));
+
         return AuthResponse.builder()
                 .token(token)
                 .personneId(personne.getId())
@@ -166,14 +183,9 @@ public class AuthServiceImpl implements AuthService {
                                         "Utilisateur introuvable"
                                 ));
 
-        if (!passwordEncoder.matches(
-                dto.getAncienMotDePasse(),
-                personne.getMotDePasse()
-        )) {
+        if (!passwordEncoder.matches(dto.getAncienMotDePasse(), personne.getMotDePasse())) {
 
-            throw new IllegalArgumentException(
-                    "Ancien mot de passe incorrect"
-            );
+            throw new IllegalArgumentException("Ancien mot de passe incorrect");
         }
 
         if (!dto.getNouveauMotDePasse()
@@ -184,13 +196,12 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        personne.setMotDePasse(
-                passwordEncoder.encode(
-                        dto.getNouveauMotDePasse()
-                )
-        );
+        personne.setMotDePasse(passwordEncoder.encode(dto.getNouveauMotDePasse()));
 
         personneRepository.save(personne);
+
+        // --- AJOUT ---
+        auditService.logAction(personne, "CHANGER_MOT_DE_PASSE", "A changé son mot de passe");
 
     }
 
@@ -249,6 +260,9 @@ public class AuthServiceImpl implements AuthService {
                 </html>
                 """.formatted(lien)
         );
+
+        // --- AJOUT ---
+        auditService.logAction(personne, "DEMANDE_RESET_MOT_DE_PASSE", "A demandé la réinitialisation de son mot de passe");
     }
 
     @Override
@@ -296,6 +310,9 @@ public class AuthServiceImpl implements AuthService {
         personneRepository.save(personne);
 
         passwordResetTokenRepository.delete(resetToken);
+
+        // --- AJOUT ---
+        auditService.logAction(personne, "RESET_MOT_DE_PASSE", "A réinitialisé son mot de passe via le lien email");
     }
 
     @Override
@@ -308,6 +325,17 @@ public class AuthServiceImpl implements AuthService {
                 || !authentication.isAuthenticated()
                 || authentication.getPrincipal().equals("anonymousUser")) {
             return;
+        }
+
+        // On récupère la personne via l'email dans le token
+//        String email = authentication.getName();
+//        personneRepository.findByEmail(email).ifPresent(p -> {
+//            auditService.logDeconnexion(p.getId());
+//        });
+
+        Personne personne = currentUserService.currentUser();
+        if (personne != null) {
+            auditService.logDeconnexion(personne.getId());
         }
 
         SecurityContextHolder.clearContext();
@@ -335,6 +363,14 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new PersonneNotFoundException("Personne introuvable : " + id));
 
         personne.setStatut(statut);
-        return personneMapper.toDto(personneRepository.save(personne));
+        PersonneDto result = personneMapper.toDto(personneRepository.save(personne));
+
+        // --- AJOUT ---
+        Personne admin = currentUserService.currentUser();
+        if (admin != null) {
+            auditService.logAction(admin, statut ? "ACTIVER_COMPTE" : "DESACTIVER_COMPTE",
+                    "A " + (statut ? "activé" : "désactivé") + " le compte de " + personne.getEmail());
+        }
+        return result;
     }
 }

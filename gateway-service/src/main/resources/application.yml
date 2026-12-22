@@ -55,6 +55,10 @@ spring:
           uri: https://utilisateur-service.onrender.com
           predicates:
             - Path=/api/droits/**
+        - id: utilisateur-audit
+          uri: https://utilisateur-service.onrender.com
+          predicates:
+            - Path=/api/audit/**
       globalcors:
         corsConfigurations:
           '[/**]':

@@ -7,6 +7,7 @@ import magestion.tache.tacheservice.gestionTache.dtos.NotificationDto;
 import magestion.tache.tacheservice.gestionTache.entities.Notification;
 import magestion.tache.tacheservice.gestionTache.entities.Tache;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.NotificationMapper;
+import magestion.tache.tacheservice.gestionTache.models.AuditHelper;
 import magestion.tache.tacheservice.gestionTache.repository.NotificationRepository;
 import magestion.tache.tacheservice.gestionTache.services.inter.NotificationService;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
+    private final AuditHelper auditHelper;
 
     @Override
     @Transactional
@@ -87,7 +89,9 @@ public class NotificationServiceImpl implements NotificationService {
 //        }
 
         notification.setLue(true);
-        // Pas besoin de save(), @Transactional + entité managée = update auto
+
+        // --- AJOUT : c'est l'utilisateur qui clique ---
+        auditHelper.log("MARQUER_NOTIFICATION_LUE", "A marqué comme lue la notification : " + notification.getTitre() + " (id=" + notificationId + ")");
     }
 
     @Override
@@ -100,6 +104,12 @@ public class NotificationServiceImpl implements NotificationService {
         List<Notification> notifications = notificationRepository
                 .findByDestinataireIdOrderByDateCreationDesc(destinataireId);
 
+        long nbNonLues = notifications.stream().filter(n -> !n.isLue()).count();
         notifications.forEach(n -> n.setLue(true));
+
+        // --- AJOUT ---
+        if (nbNonLues > 0) {
+            auditHelper.log("TOUT_MARQUER_NOTIFICATION_LU", "A marqué " + nbNonLues + " notification(s) comme lues");
+        }
     }
 }

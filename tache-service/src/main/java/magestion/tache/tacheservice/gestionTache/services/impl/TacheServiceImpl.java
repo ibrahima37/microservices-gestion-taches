@@ -11,6 +11,7 @@ import magestion.tache.tacheservice.gestionTache.entities.Tache;
 import magestion.tache.tacheservice.gestionTache.enums.Statut;
 import magestion.tache.tacheservice.gestionTache.enums.TypeTache;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.TacheMapper;
+import magestion.tache.tacheservice.gestionTache.models.AuditHelper;
 import magestion.tache.tacheservice.gestionTache.models.UtilisateurClient;
 import magestion.tache.tacheservice.gestionTache.repository.CategorieRepository;
 import magestion.tache.tacheservice.gestionTache.repository.TacheRepository;
@@ -35,6 +36,7 @@ public class TacheServiceImpl implements TacheService {
     private final TacheMapper tacheMapper;
     private final UtilisateurClient utilisateurClient;
     private final NotificationService notificationService;
+    private final AuditHelper auditHelper;
 
     @Override
     public TacheDto creerTache(CreerTacheDto dto) {
@@ -60,7 +62,11 @@ public class TacheServiceImpl implements TacheService {
             tache.setCategorie(trouverCategorie(dto.getCategorieId()));
         }
 
-        return tacheMapper.toDto(tacheRepository.save(tache));
+        Tache saved = tacheRepository.save(tache);
+
+        auditHelper.log("CREER_TACHE", "A créé la tâche : " + tache.getTitre() + " (id=" + saved.getId() + ")");
+
+        return tacheMapper.toDto(saved);
     }
 
     @Override
@@ -92,6 +98,9 @@ public class TacheServiceImpl implements TacheService {
 
         Tache tacheSauvee= tacheRepository.save(tache);
         notificationService.creerNotificationAttribution(personneId, tacheSauvee);
+
+        // --- AJOUT ---
+        auditHelper.log("ATTRIBUER_TACHE", "A attribué la tâche : " + tacheSauvee.getTitre() + " à " + personneDto.nom() + " " + personneDto.prenoms() + " (" + personneId + ")");
 
         return tacheMapper.toDto(tacheSauvee);
 
@@ -186,7 +195,12 @@ public class TacheServiceImpl implements TacheService {
             tache.setCategorie(trouverCategorie(dto.getCategorieId()));
         }
 
-        return tacheMapper.toDto(tacheRepository.save(tache));
+        Tache saved = tacheRepository.save(tache);
+
+        // --- AJOUT ---
+        auditHelper.log("MODIFIER_TACHE", "A modifié la tâche : " + saved.getTitre() + " (id=" + saved.getId() + ")");
+
+        return tacheMapper.toDto(saved);
     }
 
     // UPDATE : modifier le statut
@@ -201,6 +215,7 @@ public class TacheServiceImpl implements TacheService {
         }
 
         Tache tache = trouverTache(id);
+        Statut ancienStatut = tache.getStatut();
 
         // Sécurité : on ne peut pas modifier une tâche déjà TERMINEE ou REJETEE
         if (tache.getStatut() == Statut.TERMINEE ) {
@@ -221,8 +236,12 @@ public class TacheServiceImpl implements TacheService {
         }
 
         tache.setStatut(nouveauStatut);
+        Tache saved = tacheRepository.save(tache);
 
-        return tacheMapper.toDto(tacheRepository.save(tache));
+        // --- AJOUT ---
+        auditHelper.log("MODIFIER_STATUT_TACHE", "A changé le statut de la tâche : " + saved.getTitre() + " de " + ancienStatut + " vers " + nouveauStatut);
+
+        return tacheMapper.toDto(saved);
     }
 
     // DELETE
@@ -232,6 +251,7 @@ public class TacheServiceImpl implements TacheService {
         Tache tache = trouverTache(id);
 
         tacheRepository.delete(tache);
+        auditHelper.log("SUPPRIMER_TACHE", "A supprimé la tâche : " + tache.getTitre() + " (id=" + id + ")");
     }
 
     // Méthodes privées

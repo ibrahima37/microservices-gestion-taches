@@ -9,6 +9,7 @@ import magestion.tache.tacheservice.gestionTache.entities.Rapport;
 import magestion.tache.tacheservice.gestionTache.entities.Tache;
 import magestion.tache.tacheservice.gestionTache.enums.StatutRapport;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.RapportMapper;
+import magestion.tache.tacheservice.gestionTache.models.AuditHelper;
 import magestion.tache.tacheservice.gestionTache.models.UtilisateurClient;
 import magestion.tache.tacheservice.gestionTache.repository.RapportRepository;
 import magestion.tache.tacheservice.gestionTache.repository.TacheRepository;
@@ -30,25 +31,26 @@ public class RapportServiceImpl implements RapportService {
     private final TacheRepository tacheRepository;
     private final UtilisateurClient utilisateurClient;
     private final RapportMapper rapportMapper;
+    private final AuditHelper auditHelper;
+
+    private UUID getCurrentUserId() {
+        String userIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (userIdStr == null || userIdStr.isBlank()) {
+            throw new RuntimeException("Utilisateur non authentifié - token sans userId");
+        }
+        try {
+            return UUID.fromString(userIdStr);
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("userId invalide dans le token : " + userIdStr);
+        }
+    }
 
     @Override
     public RapportResponseDto creerRapport(RapportRequestDto dto) {
 
-        String userIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
-        UUID auteurId = UUID.fromString(userIdStr);
+        UUID auteurId = getCurrentUserId();
 
-        if (userIdStr == null || userIdStr.isBlank()) {
-            throw new RuntimeException("Utilisateur non authentifié - token sans userId");
-        }
-
-        UUID userId;
-        try {
-            userId = UUID.fromString(userIdStr);
-        } catch (IllegalArgumentException e) {
-            throw new RuntimeException("userId invalide dans le token : " + userIdStr + " - Ton filtre doit mettre l'userId en principal, pas l'email");
-        }
-
-        PersonneDto personneDto = utilisateurClient.trouverPersonneParId(userId);
+        PersonneDto personneDto = utilisateurClient.trouverPersonneParId(auteurId);
 
         Tache tache = tacheRepository.findById(dto.getTacheId())
                 .orElseThrow(() -> new ResourceNotFoundException("Tâche introuvable"));
@@ -71,6 +73,9 @@ public class RapportServiceImpl implements RapportService {
                 .build();
 
         Rapport saved = rapportRepository.save(rapport);
+
+        // --- AUDIT ---
+        auditHelper.log("CREER_RAPPORT", "A créé le rapport : " + saved.getTitre() + " pour la tâche : " + tache.getTitre());
         return rapportMapper.toResponse(saved);
     }
 
@@ -93,10 +98,29 @@ public class RapportServiceImpl implements RapportService {
         }
 
         rapport.setStatut(dto.getStatut());
-        rapport.setRetourAdmin(dto.getRetourAdmin());
+        // --- CORRECTION RETOUR ADMIN ---
+        if (dto.getStatut() == StatutRapport.VALIDE) {
+            // Si l'admin a écrit un retour, on le garde, sinon on met "Rapport validé"
+            // On n'écrase plus avec null
+            if (dto.getRetourAdmin() != null && !dto.getRetourAdmin().isBlank()) {
+                rapport.setRetourAdmin(dto.getRetourAdmin());
+            } else if (rapport.getRetourAdmin() == null || rapport.getRetourAdmin().isBlank()) {
+                rapport.setRetourAdmin("Rapport validé");
+            }
+            // sinon on garde l'ancien retourAdmin
+        } else {
+            rapport.setRetourAdmin(dto.getRetourAdmin());
+        }
         rapport.setDateValidation(LocalDateTime.now());
 
         Rapport saved = rapportRepository.save(rapport);
+
+        // --- AUDIT ---
+        if (dto.getStatut() == StatutRapport.VALIDE) {
+            auditHelper.log("VALIDER_RAPPORT", "A validé le rapport : " + saved.getTitre() + " (id=" + saved.getId() + ")");
+        } else if (dto.getStatut() == StatutRapport.A_CORRIGER) {
+            auditHelper.log("DEMANDER_CORRECTION_RAPPORT", "A demandé correction pour le rapport : " + saved.getTitre() + " - Retour : " + dto.getRetourAdmin());
+        }
         return rapportMapper.toResponse(saved);
     }
 
@@ -147,8 +171,7 @@ public class RapportServiceImpl implements RapportService {
     @Override
     @Transactional
     public RapportResponseDto modifierRapport(UUID rapportId, RapportRequestDto dto) {
-        String userIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
-        UUID userId = UUID.fromString(userIdStr);
+        UUID userId = getCurrentUserId();
 
         Rapport rapport = rapportRepository.findById(rapportId)
                 .orElseThrow(() -> new RuntimeException("Rapport introuvale"));
@@ -168,6 +191,11 @@ public class RapportServiceImpl implements RapportService {
         rapport.setRetourAdmin(null);
         rapport.setDateRapport(LocalDateTime.now());
 
-        return rapportMapper.toResponse(rapportRepository.save(rapport));
+        Rapport saved = rapportRepository.save(rapport);
+
+        // --- AUDIT ---
+        auditHelper.log("MODIFIER_RAPPORT", "A corrigé et resoumis le rapport : " + saved.getTitre());
+
+        return rapportMapper.toResponse(saved);
     }
 }

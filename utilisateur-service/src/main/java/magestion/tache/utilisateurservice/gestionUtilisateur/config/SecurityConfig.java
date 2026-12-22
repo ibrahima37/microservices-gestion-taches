@@ -53,6 +53,7 @@ public class SecurityConfig {
                                 "CREER_RAPPORT",
                                 "MODIFIER_STATUT_TACHES_ASSIGNEES"
                         )
+                        .requestMatchers("/api/audit/**").hasAnyAuthority("CONSULTER_AUDIT")
                         // Tout le reste nécessite authentification
                         .anyRequest().authenticated()
                 )
