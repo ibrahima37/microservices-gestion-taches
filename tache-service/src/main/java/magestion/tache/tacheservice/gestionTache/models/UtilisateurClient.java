@@ -10,6 +10,7 @@ import java.util.UUID;
 
 @FeignClient(
         name = "utilisateur-service",
+        contextId = "utilisateurClient",
         path = "/api/auth/personnes",
         configuration = FeignConfig.class
 )

@@ -8,10 +8,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @FeignClient(
         name = "utilisateur-service",
+        contextId = "auditClient",
         path = "/api/audit",
         configuration = FeignConfig.class
 )
 public interface AuditClient {
-    @PostMapping("/api/audit/log")
+    @PostMapping("/log")
     void log(@RequestBody AuditLogRequest req);
 }
