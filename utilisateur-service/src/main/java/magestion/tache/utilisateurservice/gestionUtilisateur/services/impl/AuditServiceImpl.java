@@ -39,21 +39,14 @@ public class AuditServiceImpl implements AuditService {
     public void logDeconnexion(UUID personneId) {
         repo.findFirstByPersonneIdAndActionAndHeureDeconnexionIsNullOrderByHeureConnexionDesc(personneId, "CONNEXION")
                 .ifPresent(log -> {
-                    log.setHeureDeconnexion(LocalDateTime.now());
-                    log.setAction("CONNEXION"); // on garde CONNEXION, mais on remplit déconnexion
-                    long minutes = Duration.between(log.getHeureConnexion(), log.getHeureDeconnexion()).toMinutes();
+                    LocalDateTime now = LocalDateTime.now();
+                    log.setHeureDeconnexion(now);
+                    log.setAction("CONNEXION");
+                    long minutes = Duration.between(log.getHeureConnexion(), now).toMinutes();
                     log.setDureeMinutes(minutes);
+                    log.setDetails("Session terminée - Durée : " + minutes + " min");
                     repo.save(log);
 
-                    // On crée aussi une ligne DECONNEXION pour l'historique
-                    repo.save(AuditLog.builder()
-                            .personneId(log.getPersonneId())
-                            .email(log.getEmail())
-                            .nomComplet(log.getNomComplet())
-                            .action("DECONNEXION")
-                            .details("Session terminée - Durée : " + minutes + " min")
-                            .dateAction(LocalDateTime.now())
-                            .build());
                 });
 
     }
@@ -74,8 +67,6 @@ public class AuditServiceImpl implements AuditService {
     @Override
     public List<AuditLog> listerAudits() {
 
-        return repo.findAll()
-                .stream()
-                .toList();
+        return repo.findAllByOrderByDateActionDesc();
     }
 }
