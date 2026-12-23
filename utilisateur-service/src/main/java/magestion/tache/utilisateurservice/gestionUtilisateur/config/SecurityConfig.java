@@ -42,6 +42,7 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/forgot-password",
                                 "/api/auth/reset-password").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
 
                                 // Endpoints protégés
                         .requestMatchers("/api/droits", "/api/droits/**").hasAnyAuthority("GERER_PROFILS", "GERER_SETTINGS", "GERER_DROITS")
