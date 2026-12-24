@@ -15,6 +15,8 @@ public interface TacheService {
 
     TacheDto attribuerTache(UUID id, UUID personneId);
 
+    TacheDto reattribuerTache(UUID id, UUID personneId);
+
     List<TacheDto> listerTaches();
 
     TacheDto trouverTacheParId(UUID id);

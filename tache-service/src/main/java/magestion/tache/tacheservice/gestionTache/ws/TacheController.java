@@ -39,6 +39,14 @@ public class TacheController {
         );
     }
 
+    @PatchMapping("/{id}/reattribuer/{personneId}")
+    public ResponseEntity<TacheDto> reattribuerTache(
+            @PathVariable UUID id,
+            @PathVariable UUID personneId) {
+
+        return ResponseEntity.ok(tacheService.reattribuerTache(id, personneId));
+    }
+
     @GetMapping
     public ResponseEntity<List<TacheDto>> listerTaches() {
         return ResponseEntity.ok(tacheService.listerTaches());

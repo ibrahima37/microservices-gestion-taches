@@ -48,6 +48,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/taches", "/api/taches/**").hasAuthority("SUPPRIMER_TACHES")
 
                         .requestMatchers(HttpMethod.PATCH, "/api/taches/*/attribution/**").hasAnyAuthority("ATTRIBUER_TACHE")
+                        .requestMatchers(HttpMethod.PATCH, "/api/taches/*/reattribuer/**").hasAnyAuthority("RE_ATTRIBUER_TACHE")
                         // Changer le statut de SA tâche assignée : UTILISATEUR a ce droit ✅
                         .requestMatchers(HttpMethod.PATCH, "/api/taches/*/statut").hasAuthority("MODIFIER_STATUT_TACHES_ASSIGNEES")
 

@@ -97,9 +97,9 @@ public class TacheServiceImpl implements TacheService {
         tache.setTypeTache(TypeTache.ATTRIBUEE);
 
         // ✅ Si elle avait été rejetée, on la remet en attente pour le nouvel assigné
-        if (tache.getStatut() == Statut.REJETEE) {
-            tache.setStatut(Statut.EN_ATTENTE);
-        }
+//        if (tache.getStatut() == Statut.REJETEE) {
+//            tache.setStatut(Statut.EN_ATTENTE);
+//        }
 
         Tache tacheSauvee= tacheRepository.save(tache);
         notificationService.creerNotificationAttribution(personneId, tacheSauvee);
@@ -109,6 +109,59 @@ public class TacheServiceImpl implements TacheService {
 
         return tacheMapper.toDto(tacheSauvee);
 
+    }
+
+    @Override
+    @Transactional
+    public TacheDto reattribuerTache(UUID id, UUID personneId) {
+
+        if (id == null || personneId == null) {
+            throw new IllegalArgumentException(
+                    "L'identifiant de la tâche et celui de l'employé sont obligatoires."
+            );
+        }
+
+        Tache tache = trouverTache(id);
+
+        // ✅ On ne ré-attribue que les tâches rejetées
+        if (tache.getStatut() != Statut.REJETEE) {
+            throw new IllegalStateException(
+                    "Seule une tâche REJETEE peut être ré-attribuée. Statut actuel : " + tache.getStatut()
+            );
+        }
+
+        // ✅ Pas au même utilisateur qui vient de la rejeter
+        if (personneId.equals(tache.getAssignedId())) {
+            throw new IllegalStateException(
+                    "Cette tâche a déjà été rejetée par cet utilisateur, choisissez-en un autre."
+            );
+        }
+
+        PersonneDto personneDto = utilisateurClient.trouverPersonneParId(personneId);
+
+        if (personneDto == null || !Boolean.TRUE.equals(personneDto.statut())) {
+            throw new EntityNotFoundException(
+                    "Personne introuvable ou inactive : " + personneId
+            );
+        }
+
+        UUID ancienAssigneId = tache.getAssignedId();
+
+        tache.setAssignedId(personneId);
+        tache.setTypeTache(TypeTache.ATTRIBUEE);
+        tache.setStatut(Statut.EN_ATTENTE); // ✅ repart à zéro pour le nouvel utilisateur
+
+        Tache tacheSauvee = tacheRepository.save(tache);
+
+        notificationService.creerNotificationAttribution(personneId, tacheSauvee);
+
+        auditHelper.log("REATTRIBUER_TACHE",
+                "A ré-attribué la tâche rejetée : " + tacheSauvee.getTitre()
+                        + " de " + ancienAssigneId
+                        + " à " + personneDto.nom() + " " + personneDto.prenoms()
+                        + " (" + personneId + ")");
+
+        return tacheMapper.toDto(tacheSauvee);
     }
 
     // READ : toutes les tâches

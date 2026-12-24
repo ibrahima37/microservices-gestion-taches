@@ -46,6 +46,7 @@ public class DataInitializer implements CommandLineRunner {
                 "CREER_TACHE",
                 "MODIFIER_TACHES",
                 "ATTRIBUER_TACHE",
+                "RE_ATTRIBUER_TACHE",
                 "SUPPRIMER_TACHES",
                 "MODIFIER_TOUTES_TACHES",
                 "MODIFIER_MES_TACHES_CREES",
