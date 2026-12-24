@@ -7,6 +7,7 @@ import magestion.tache.tacheservice.gestionTache.dtos.RapportResponseDto;
 import magestion.tache.tacheservice.gestionTache.dtos.RapportStatutDto;
 import magestion.tache.tacheservice.gestionTache.entities.Rapport;
 import magestion.tache.tacheservice.gestionTache.entities.Tache;
+import magestion.tache.tacheservice.gestionTache.enums.Statut;
 import magestion.tache.tacheservice.gestionTache.enums.StatutRapport;
 import magestion.tache.tacheservice.gestionTache.mappers.ints.RapportMapper;
 import magestion.tache.tacheservice.gestionTache.models.AuditHelper;
@@ -72,6 +73,7 @@ public class RapportServiceImpl implements RapportService {
                 .dateSignature(LocalDateTime.now())
                 .build();
 
+        tache.setStatut(Statut.TERMINEE);
         Rapport saved = rapportRepository.save(rapport);
 
         // --- AUDIT ---

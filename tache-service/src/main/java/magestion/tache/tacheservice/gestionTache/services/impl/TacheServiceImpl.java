@@ -21,8 +21,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
-import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -95,6 +95,11 @@ public class TacheServiceImpl implements TacheService {
 
         tache.setAssignedId(personneId);
         tache.setTypeTache(TypeTache.ATTRIBUEE);
+
+        // ✅ Si elle avait été rejetée, on la remet en attente pour le nouvel assigné
+        if (tache.getStatut() == Statut.REJETEE) {
+            tache.setStatut(Statut.EN_ATTENTE);
+        }
 
         Tache tacheSauvee= tacheRepository.save(tache);
         notificationService.creerNotificationAttribution(personneId, tacheSauvee);
@@ -217,22 +222,49 @@ public class TacheServiceImpl implements TacheService {
         Tache tache = trouverTache(id);
         Statut ancienStatut = tache.getStatut();
 
-        // Sécurité : on ne peut pas modifier une tâche déjà TERMINEE ou REJETEE
-        if (tache.getStatut() == Statut.TERMINEE ) {
-            throw new IllegalStateException("La tâche est déjà " + tache.getStatut() + ", elle ne peut plus changer.");
+        UUID utilisateurId = obtenirUtilisateurConnecteId();
+
+        if (ancienStatut == Statut.TERMINEE || ancienStatut == Statut.REJETEE) {
+            throw new IllegalStateException("La tâche est déjà " + ancienStatut + ", elle ne peut plus changer.");
         }
 
-        // Sécurité : on ne peut pas commencer une tâche non attribuée
-        if (nouveauStatut == Statut.EN_COURS && tache.getAssignedId() == null) {
+        // TERMINEE uniquement via le rapport
+        if (nouveauStatut == Statut.TERMINEE) {
+            throw new IllegalStateException("Une tâche devient TERMINEE uniquement après validation du rapport.");
+        }
+
+        boolean estAssigne = utilisateurId.equals(tache.getAssignedId());
+        boolean estCreateur = utilisateurId.equals(tache.getCreeParID());
+
+        if (tache.getTypeTache() == TypeTache.ATTRIBUEE && !estAssigne) {
+            throw new AccessDeniedException("Vous ne pouvez modifier que le statut de vos tâches attribuées.");
+        }
+
+        if (tache.getTypeTache() == TypeTache.ATTRIBUEE
+                && nouveauStatut == Statut.EN_COURS
+                && tache.getAssignedId() == null) {
             throw new IllegalStateException("Il faut d'abord attribuer la tâche avant de la commencer.");
         }
 
-        UUID utilisateurId = obtenirUtilisateurConnecteId();
+        if (tache.getTypeTache() == TypeTache.ACTIVITE_DECLAREE && !estCreateur) {
+            throw new AccessDeniedException("Vous ne pouvez modifier que vos activités déclarées.");
+        }
 
-        if (!utilisateurId.equals(tache.getAssignedId())) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "Vous ne pouvez modifier que le statut de vos tâches."
-            );
+        // On ne rejette que ce qu'on nous a attribué
+        if (nouveauStatut == Statut.REJETEE && tache.getTypeTache() != TypeTache.ATTRIBUEE) {
+            throw new IllegalStateException("Seule une tâche attribuée peut être rejetée.");
+        }
+
+        // Transitions autorisées
+        boolean transitionValide =
+                (ancienStatut == Statut.EN_ATTENTE && nouveauStatut == Statut.EN_COURS) ||
+                (ancienStatut == Statut.EN_ATTENTE && nouveauStatut == Statut.REJETEE) ||
+                (ancienStatut == Statut.EN_COURS && nouveauStatut == Statut.EN_REVISION) ||
+                (ancienStatut == Statut.EN_COURS && nouveauStatut == Statut.REJETEE) ||
+                (ancienStatut == Statut.EN_REVISION && nouveauStatut == Statut.EN_COURS);
+
+        if (!transitionValide) {
+            throw new IllegalStateException("Transition interdite : " + ancienStatut + " vers " + nouveauStatut);
         }
 
         tache.setStatut(nouveauStatut);
