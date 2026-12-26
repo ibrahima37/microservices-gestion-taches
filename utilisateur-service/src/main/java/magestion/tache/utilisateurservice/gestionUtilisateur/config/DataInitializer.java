@@ -135,7 +135,6 @@ public class DataInitializer implements CommandLineRunner {
                                         "CREER_CATEGORIES",
                                         "MODIFIER_CATEGORIES",
                                         "SUPPRIMER_CATEGORIES",
-                                        "ATTRIBUER_PROFIL",
                                         "DESACTIVER_PERSONNE",
                                         "REACTIVER_PERSONNE"
                                 )))
