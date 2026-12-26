@@ -74,6 +74,7 @@ public class RapportServiceImpl implements RapportService {
                 .build();
 
         tache.setStatut(Statut.TERMINEE);
+        tacheRepository.save(tache);
         Rapport saved = rapportRepository.save(rapport);
 
         // --- AUDIT ---
