@@ -46,6 +46,13 @@ public class SecurityConfig {
 
                                 // Endpoints protégés
                         .requestMatchers("/api/droits", "/api/droits/**").hasAnyAuthority("GERER_PROFILS", "GERER_SETTINGS", "GERER_DROITS")
+
+                        // ✅ AVANT le générique : attribuer / retirer un profil
+                        .requestMatchers(HttpMethod.PUT, "/api/profils/*/attribuer/*")
+                        .hasAnyAuthority("ATTRIBUER_PROFIL", "GERER_PROFILS")
+                        .requestMatchers(HttpMethod.DELETE, "/api/profils/*/retirer/*")
+                        .hasAnyAuthority("RETIRER_PROFIL", "GERER_PROFILS")
+
                         .requestMatchers("/api/profils", "/api/profils/**").hasAuthority("GERER_PROFILS")
                         .requestMatchers("/api/auth/personnes").hasAuthority("GERER_PERSONNES")
                         .requestMatchers("/api/auth/personnes/**").hasAnyAuthority(

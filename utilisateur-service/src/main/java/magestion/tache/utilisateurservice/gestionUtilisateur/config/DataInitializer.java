@@ -62,6 +62,7 @@ public class DataInitializer implements CommandLineRunner {
 
                 "GERER_PERSONNES",
                 "ATTRIBUER_PROFIL",
+                "RETIRER_PROFIL",
                 "GERER_PROFILS",
                 "DESACTIVER_PERSONNE",
                 "REACTIVER_PERSONNE",

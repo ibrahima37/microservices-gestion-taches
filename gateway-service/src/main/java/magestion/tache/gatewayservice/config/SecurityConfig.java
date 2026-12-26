@@ -11,7 +11,6 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import java.util.List;
 
 @Configuration
-//@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
