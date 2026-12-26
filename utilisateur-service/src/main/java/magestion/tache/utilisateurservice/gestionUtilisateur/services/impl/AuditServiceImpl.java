@@ -54,7 +54,7 @@ public class AuditServiceImpl implements AuditService {
     @Override
     public void logAction(Personne p, String action, String details) {
         repo.save(AuditLog.builder()
-                .personneId(p.getId())
+                .personneId(p != null ? p.getId() : null)
                 .email(p.getEmail())
                 .nomComplet(p.getNom() + " " + p.getPrenoms())
                 .action(action)
