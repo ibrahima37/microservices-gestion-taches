@@ -100,4 +100,9 @@ public class AuthController {
             @RequestParam boolean statut) {
         return ResponseEntity.ok(authService.changerStatut(id, statut));
     }
+
+    @GetMapping("/ping")
+    public ResponseEntity<String> ping() {
+        return ResponseEntity.ok("ok");
+    }
 }
